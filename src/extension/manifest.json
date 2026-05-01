@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Suno Audio Downloader",
+  "version": "1.0",
+  "description": "Download MP3/WAV files directly from Suno.ai",
+  "permissions": ["activeTab", "scripting", "downloads"],
+  "host_permissions": ["https://suno.com/*", "https://*.suno.ai/*"],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://suno.com/*"],
+      "js": ["content.js"]
+    }
+  ]
+}

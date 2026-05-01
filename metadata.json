@@ -1,0 +1,8 @@
+{
+  "name": "suno daw",
+  "description": "An intelligent event dashboard for the Latin dance community, featuring real-time event tracking, interactive maps, and community management.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": []
+}
