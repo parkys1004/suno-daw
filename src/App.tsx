@@ -17,7 +17,8 @@ import {
   Menu,
   X,
   CreditCard,
-  Bell
+  Bell,
+  Activity
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -68,6 +69,33 @@ const MOCK_EVENTS: DanceEvent[] = [
   }
 ];
 
+function SourceCodePanel({ filename, code }: { filename: string; code: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="bg-[#0A0A0A] border border-[#222] rounded-xl overflow-hidden group">
+      <div className="bg-[#1A1A1A] px-4 py-2 border-b border-[#222] flex items-center justify-between">
+        <span className="text-[10px] font-mono font-bold text-[#888]">{filename}</span>
+        <button 
+          onClick={copyToClipboard}
+          className="text-[10px] font-bold text-[#FF5C00] hover:text-[#FF7A30] transition-colors"
+        >
+          {copied ? 'COPIED!' : 'COPY CODE'}
+        </button>
+      </div>
+      <div className="p-4 max-h-[150px] overflow-y-auto custom-scrollbar">
+        <pre className="text-[10px] font-mono text-[#555] whitespace-pre-wrap">{code}</pre>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'events' | 'tools'>('dashboard');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -109,9 +137,12 @@ export default function App() {
               AI Tools
             </button>
           </div>
-          <button className="bg-[#FF5C00] hover:bg-[#FF7A30] text-black font-bold px-4 py-2 rounded-md text-sm transition-all shadow-[0_0_15px_rgba(255,92,0,0.3)] flex items-center gap-2">
-            <Download className="w-4 h-4" /> Download Ext
-          </button>
+            <button 
+              onClick={() => setActiveTab('tools')}
+              className="bg-[#FF5C00] hover:bg-[#FF7A30] text-black font-bold px-4 py-2 rounded-md text-sm transition-all shadow-[0_0_15px_rgba(255,92,0,0.3)] flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" /> Download Ext
+            </button>
         </div>
 
         <button 
@@ -289,7 +320,7 @@ export default function App() {
                 key="tools"
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="max-w-3xl mx-auto space-y-8"
+                className="max-w-4xl mx-auto space-y-12"
               >
                 <div className="text-center">
                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#FF5C00]/10 border border-[#FF5C00]/20 rounded-full text-[10px] font-bold text-[#FF5C00] uppercase tracking-widest mb-4">
@@ -299,62 +330,128 @@ export default function App() {
                    <p className="text-[#888] max-w-lg mx-auto">Suno AI에서 생성된 고음질 리소스를 프로젝트에 즉시 통합하기 위한 전용 도구입니다.</p>
                 </div>
 
-                <div className="bg-[#111] border border-[#222] rounded-2xl overflow-hidden shadow-2xl relative">
+                <div className="bg-[#111] border border-[#222] rounded-3xl overflow-hidden shadow-2xl relative">
                   <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#FF5C00] to-transparent" />
                   
-                  <div className="p-8 space-y-8">
+                  <div className="p-8 space-y-12">
                     <div className="flex items-center gap-6 p-6 bg-[#0D0D0D] border border-[#222] rounded-2xl">
                       <div className="w-16 h-16 bg-[#FF5C00] rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(255,92,0,0.3)] shrink-0">
                         <Download className="w-8 h-8 text-black" />
                       </div>
                       <div className="text-left">
-                        <h4 className="text-lg font-bold text-white">Browser Extension Active</h4>
-                        <p className="text-sm text-[#666]">Suno.com 에 접속하여 음악을 재생하면 자동으로 캡처됩니다.</p>
+                        <h4 className="text-lg font-bold text-white">Browser Extension Setup</h4>
+                        <p className="text-sm text-[#666]">Suno.com 에 접속하여 음악을 재생하면 자동으로 캡처 버튼이 추가됩니다.</p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <div className="space-y-4">
-                        <h5 className="text-xs font-bold text-[#555] uppercase tracking-[0.2em]">설치 프로토콜</h5>
-                        <div className="space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-6">
+                        <h5 className="text-xs font-bold text-[#555] uppercase tracking-[0.2em] flex items-center gap-2">
+                           <span className="w-2 h-2 rounded-full bg-[#FF5C00]" /> 
+                           설치 프로토콜
+                        </h5>
+                        <div className="space-y-4">
                           {[
-                            { step: '01', text: '프로젝트 내의 extension 폴더 확보' },
-                            { step: '02', text: 'Chrome 확장 프로그램 관리자 실행' },
-                            { step: '03', text: '개발자 모드 활성화 및 폴더 로드' },
+                            { step: '01', title: '파일 준비', desc: '아래 소스 코드를 클릭하여 복사한 후 각각의 파일명으로 저장하세요.' },
+                            { step: '02', title: '개발자 모드', desc: 'Chrome 브라우저 주소창에 chrome://extensions 입력' },
+                            { step: '03', title: '압축해제 로드', desc: '우측 상단 개발자 모드 On -> 압축해제된 확장 프로그램 로드 클릭' },
                           ].map((item, i) => (
-                            <div key={i} className="flex gap-3 text-sm">
-                              <span className="text-[#FF5C00] font-mono font-bold">{item.step}</span>
-                              <span className="text-[#AAA]">{item.text}</span>
+                            <div key={i} className="flex gap-4 p-4 bg-[#0A0A0A] border border-[#222] rounded-xl group hover:border-[#FF5C00]/30 transition-colors">
+                              <span className="text-[#FF5C00] font-mono font-bold text-sm tracking-tighter">{item.step}</span>
+                              <div>
+                                <p className="text-xs font-bold text-white mb-1">{item.title}</p>
+                                <p className="text-[10px] text-[#555] leading-relaxed">{item.desc}</p>
+                              </div>
                             </div>
                           ))}
                         </div>
                       </div>
-                      <div className="space-y-4">
-                         <h5 className="text-xs font-bold text-[#555] uppercase tracking-[0.2em]">지원 포맷 및 품질</h5>
-                         <div className="grid grid-cols-2 gap-2">
-                           <div className="p-3 bg-[#1A1A1A] border border-[#222] rounded-xl text-center">
-                             <p className="text-white font-bold">MP3</p>
-                             <p className="text-[10px] text-[#555]">320kbps High</p>
-                           </div>
-                           <div className="p-3 bg-[#1A1A1A] border border-[#222] rounded-xl text-center">
-                             <p className="text-white font-bold">WAV</p>
-                             <p className="text-[10px] text-[#555]">Lossless Master</p>
-                           </div>
-                         </div>
+
+                      <div className="space-y-6">
+                        <h5 className="text-xs font-bold text-[#555] uppercase tracking-[0.2em] flex items-center gap-2">
+                           <span className="w-2 h-2 rounded-full bg-[#FF5C00]" /> 
+                           소스 코드 (COPY)
+                        </h5>
+                        <div className="space-y-3">
+                          <SourceCodePanel 
+                            filename="manifest.json" 
+                            code={`{
+  "manifest_version": 3,
+  "name": "Suno Audio Downloader",
+  "version": "1.0",
+  "description": "Download MP3/WAV files directly from Suno.ai",
+  "permissions": ["activeTab", "scripting", "downloads"],
+  "host_permissions": ["https://suno.com/*", "https://*.suno.ai/*"],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://suno.com/*"],
+      "js": ["content.js"]
+    }
+  ]
+}`} 
+                          />
+                          <SourceCodePanel 
+                            filename="content.js" 
+                            code={`/** Suno.ai Audio Downloader **/
+function addDownloadButtons() {
+    const tracks = document.querySelectorAll('[data-testid="track-row"], .track-container');
+    tracks.forEach(track => {
+        if (track.querySelector('.suno-download-btn')) return;
+        const actionContainer = track.querySelector('.actions, .controls, [class*="Actions"]');
+        if (actionContainer) {
+            const btn = document.createElement('button');
+            btn.innerText = '↓';
+            btn.className = 'suno-download-btn';
+            btn.style.cssText = 'background: #FF5C00; color: white; border: none; border-radius: 4px; padding: 4px 8px; margin-left: 8px; cursor: pointer; font-weight: bold; font-size: 12px;';
+            btn.onclick = (e) => { e.stopPropagation(); handleDownload(track); };
+            actionContainer.appendChild(btn);
+        }
+    });
+}
+async function handleDownload(trackElement) {
+    const audio = document.querySelector('audio');
+    if (audio && audio.src) {
+        window.open(audio.src, '_blank'); 
+    } else { alert('음악을 먼저 재생해주세요!'); }
+}
+const observer = new MutationObserver(() => { addDownloadButtons(); });
+observer.observe(document.body, { childList: true, subtree: true });
+addDownloadButtons();`} 
+                          />
+                          <SourceCodePanel 
+                            filename="popup.html" 
+                            code={`<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { width: 220px; padding: 15px; font-family: sans-serif; background: #0A0A0A; color: white; text-align: center; }
+        h2 { color: #FF5C00; font-size: 16px; margin: 0 0 10px; }
+        p { font-size: 11px; color: #555; margin-bottom: 15px; }
+        .btn { display: block; padding: 10px; background: #FF5C00; color: black; border-radius: 4px; text-decoration: none; font-weight: bold; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h2>Suno Capturer</h2>
+    <p>Suno.com 에 접속하면 자동으로 버튼이 생성됩니다.</p>
+    <a href="https://suno.com" target="_blank" class="btn">Suno 열기</a>
+</body>
+</html>`} 
+                          />
+                        </div>
                       </div>
                     </div>
-
-                    <button className="w-full py-4 bg-[#FF5C00] hover:bg-[#FF7A30] text-black font-bold rounded-xl transition-all shadow-lg flex items-center justify-center gap-3 active:scale-[0.98]">
-                      확장 프로그램 소스 열기 <ChevronRight className="w-5 h-5" />
-                    </button>
                   </div>
                 </div>
 
-                <div className="flex justify-center">
+                <div className="flex justify-center flex-col items-center gap-4">
                    <div className="bg-[#1A1A1A] border border-[#222] px-6 py-3 rounded-full flex items-center gap-3">
                      <span className="animate-spin h-3 w-3 border-2 border-[#FF5C00] border-t-transparent rounded-full" />
-                     <span className="text-xs font-bold text-[#888] uppercase tracking-tighter">Monitoring browser for audio streams...</span>
+                     <span className="text-xs font-bold text-[#888] uppercase tracking-tighter">Capturing Status: Monitoring...</span>
                    </div>
+                   <p className="text-[10px] text-[#444] animate-pulse">Suno.com 탭을 열어두어야 동기화가 원활합니다.</p>
                 </div>
               </motion.div>
             )}
@@ -404,5 +501,3 @@ export default function App() {
   );
 }
 
-// Additional Lucid Icons used
-import { Activity } from 'lucide-react';
