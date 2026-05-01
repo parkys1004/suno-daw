@@ -69,6 +69,8 @@ const MOCK_EVENTS: DanceEvent[] = [
   }
 ];
 
+import JSZip from 'jszip';
+
 function SourceCodePanel({ filename, code }: { filename: string; code: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -96,9 +98,95 @@ function SourceCodePanel({ filename, code }: { filename: string; code: string })
   );
 }
 
+const EXTENSION_FILES = {
+  'manifest.json': `{
+  "manifest_version": 3,
+  "name": "Suno Audio Downloader",
+  "version": "1.0",
+  "description": "Download MP3/WAV files directly from Suno.ai",
+  "permissions": ["activeTab", "scripting", "downloads"],
+  "host_permissions": ["https://suno.com/*", "https://*.suno.ai/*"],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://suno.com/*"],
+      "js": ["content.js"]
+    }
+  ]
+}`,
+  'content.js': `/** Suno.ai Audio Downloader **/
+function addDownloadButtons() {
+    const tracks = document.querySelectorAll('[data-testid="track-row"], .track-container');
+    tracks.forEach(track => {
+        if (track.querySelector('.suno-download-btn')) return;
+        const actionContainer = track.querySelector('.actions, .controls, [class*="Actions"]');
+        if (actionContainer) {
+            const btn = document.createElement('button');
+            btn.innerText = '↓';
+            btn.className = 'suno-download-btn';
+            btn.style.cssText = 'background: #FF5C00; color: white; border: none; border-radius: 4px; padding: 4px 8px; margin-left: 8px; cursor: pointer; font-weight: bold; font-size: 12px;';
+            btn.onclick = (e) => { e.stopPropagation(); handleDownload(track); };
+            actionContainer.appendChild(btn);
+        }
+    });
+}
+async function handleDownload(trackElement) {
+    const audio = document.querySelector('audio');
+    if (audio && audio.src) {
+        window.open(audio.src, '_blank'); 
+    } else { alert('음악을 먼저 재생해주세요!'); }
+}
+const observer = new MutationObserver(() => { addDownloadButtons(); });
+observer.observe(document.body, { childList: true, subtree: true });
+addDownloadButtons();`,
+  'popup.html': `<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { width: 220px; padding: 15px; font-family: sans-serif; background: #0A0A0A; color: white; text-align: center; }
+        h2 { color: #FF5C00; font-size: 16px; margin: 0 0 10px; }
+        p { font-size: 11px; color: #555; margin-bottom: 15px; }
+        .btn { display: block; padding: 10px; background: #FF5C00; color: black; border-radius: 4px; text-decoration: none; font-weight: bold; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h2>Suno Capturer</h2>
+    <p>Suno.com 에 접속하면 자동으로 버튼이 생성됩니다.</p>
+    <a href="https://suno.com" target="_blank" class="btn">Suno 열기</a>
+</body>
+</html>`
+};
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'events' | 'tools'>('dashboard');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const downloadExtensionZip = async () => {
+    setIsDownloading(true);
+    try {
+      const zip = new JSZip();
+      Object.entries(EXTENSION_FILES).forEach(([filename, content]) => {
+        zip.file(filename, content);
+      });
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'suno-downloader-extension.zip';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Failed to generate zip:', error);
+      alert('압축 파일 생성 중 오류가 발생했습니다.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-[#E0E0E0] font-sans flex flex-col">
@@ -138,10 +226,12 @@ export default function App() {
             </button>
           </div>
             <button 
-              onClick={() => setActiveTab('tools')}
-              className="bg-[#FF5C00] hover:bg-[#FF7A30] text-black font-bold px-4 py-2 rounded-md text-sm transition-all shadow-[0_0_15px_rgba(255,92,0,0.3)] flex items-center gap-2"
+              onClick={downloadExtensionZip}
+              disabled={isDownloading}
+              className="bg-[#FF5C00] hover:bg-[#FF7A30] text-black font-bold px-4 py-2 rounded-md text-sm transition-all shadow-[0_0_15px_rgba(255,92,0,0.3)] flex items-center gap-2 disabled:opacity-50"
             >
-              <Download className="w-4 h-4" /> Download Ext
+              <Download className={cn("w-4 h-4", isDownloading && "animate-bounce")} /> 
+              {isDownloading ? 'Processing...' : 'Download Ext ZIP'}
             </button>
         </div>
 
@@ -443,6 +533,18 @@ addDownloadButtons();`}
                         </div>
                       </div>
                     </div>
+
+                    <button 
+                      onClick={downloadExtensionZip}
+                      disabled={isDownloading}
+                      className="w-full py-4 bg-[#FF5C00] hover:bg-[#FF7A30] text-black font-bold rounded-xl transition-all shadow-lg flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-50"
+                    >
+                      {isDownloading ? (
+                        <>확장 프로그램 생성 중... <span className="animate-spin h-5 w-5 border-2 border-black border-t-transparent rounded-full" /></>
+                      ) : (
+                        <>확장 프로그램 ZIP 다운로드 <Download className="w-5 h-5" /></>
+                      )}
+                    </button>
                   </div>
                 </div>
 
